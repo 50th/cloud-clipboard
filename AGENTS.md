@@ -135,6 +135,10 @@ cloud-clipboard/
 
 - Conventional Commits：`feat:` / `fix:` / `docs:` / `refactor:` / `test:` / `chore:`。
 - `master` 稳定；功能分支 `feature/*`，紧急修复 `hotfix/*`。
+- **每次提交前必须做隐私与敏感信息自查（检查项见 §4.5），确认无误后才允许提交**：
+  先看 `git status` 与 `git diff`（含已暂存内容），确认未带入 `.env`、证书私钥、令牌、
+  数据库连接串、真实 IP / 域名、真实用户数据、`dist/` 产物、日志与截图；
+  发现问题先清理（必要时改写暂存区）再重新检查，**不得“先提交、后清理”**。
 
 ---
 

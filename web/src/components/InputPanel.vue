@@ -160,6 +160,9 @@ function handleStartNew() {
   emit('notice', { kind: 'ok', text: '已开启新剪贴板，接下来输入的内容会另起一条记录' })
 }
 
+// 供 App 的移动端首页「＋ 新建」调用：组件始终挂载，直接复用这里的清空逻辑
+defineExpose({ startNew: handleStartNew })
+
 /**
  * 其他设备改动了正在编辑的这一条：给出提示，由用户决定是否载入最新。
  *
