@@ -33,6 +33,19 @@ const mySharesOpen = ref(false)
 /** 右上角用户名菜单 */
 const userMenuOpen = ref(false)
 const userMenuEl = ref<HTMLElement | null>(null)
+/** 输入区实例：移动端首页的「＋ 新建」需要它清空并另起一条草稿 */
+const inputPanelRef = ref<InstanceType<typeof InputPanel> | null>(null)
+
+/** 悬浮「＋ 新建」按钮：拖动后的位置（null = 用 CSS 默认的右下角） */
+const fabEl = ref<HTMLButtonElement | null>(null)
+const fabPos = ref<{ left: number; top: number } | null>(null)
+const fabDragging = ref(false)
+/** 按钮与视口边缘的最小间距（吸附后也保持这个距离） */
+const FAB_MARGIN = 16
+let fabOffset = { x: 0, y: 0 }
+let fabStart = { x: 0, y: 0 }
+let fabMoved = false
+let fabSuppressClick = false
 
 function toggleUserMenu() {
   userMenuOpen.value = !userMenuOpen.value
@@ -67,11 +80,13 @@ function onDocumentKeydown(event: KeyboardEvent) {
 onMounted(() => {
   document.addEventListener('click', onDocumentClick)
   document.addEventListener('keydown', onDocumentKeydown)
+  window.addEventListener('resize', onFabResize)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocumentClick)
   document.removeEventListener('keydown', onDocumentKeydown)
+  window.removeEventListener('resize', onFabResize)
 })
 
 function handleShare(item: ClipboardItem) {
@@ -99,6 +114,102 @@ function switchPane(next: Pane) {
   if (active instanceof HTMLElement) {
     active.blur()
   }
+}
+
+/**
+ * 移动端首页（历史记录）的「＋ 新建」：
+ * 切到输入区并清空为一条全新草稿，省去先切页签再点一次「新建剪贴板」。
+ * 输入区始终挂载，可直接调用其暴露的 startNew。
+ */
+function startNewClipboard() {
+  switchPane('input')
+  inputPanelRef.value?.startNew()
+}
+
+/** 把悬浮按钮限制在视口内 */
+function clampFab(left: number, top: number) {
+  const width = fabEl.value?.offsetWidth ?? 0
+  const height = fabEl.value?.offsetHeight ?? 0
+  return {
+    left: Math.min(Math.max(left, FAB_MARGIN), Math.max(FAB_MARGIN, window.innerWidth - width - FAB_MARGIN)),
+    top: Math.min(Math.max(top, FAB_MARGIN), Math.max(FAB_MARGIN, window.innerHeight - height - FAB_MARGIN)),
+  }
+}
+
+/** 吸附到更近的一侧：左或右，纵向位置保持不变 */
+function snapFabToEdge(left: number, top: number, width: number) {
+  const centerX = left + width / 2
+  const snappedLeft =
+    centerX < window.innerWidth / 2
+      ? FAB_MARGIN
+      : Math.max(FAB_MARGIN, window.innerWidth - width - FAB_MARGIN)
+  return clampFab(snappedLeft, top)
+}
+
+function onFabPointerDown(event: PointerEvent) {
+  const el = fabEl.value
+  // 只处理左键 / 触摸 / 触控笔；右键菜单不参与拖动
+  if (!el || (event.pointerType === 'mouse' && event.button !== 0)) {
+    return
+  }
+  const rect = el.getBoundingClientRect()
+  // 从 CSS 默认位置接管时，先换算成 left/top，避免拖动瞬间跳位
+  fabPos.value = { left: rect.left, top: rect.top }
+  fabOffset = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+  fabStart = { x: event.clientX, y: event.clientY }
+  fabMoved = false
+  fabSuppressClick = false
+  fabDragging.value = true
+  el.setPointerCapture(event.pointerId)
+}
+
+function onFabPointerMove(event: PointerEvent) {
+  if (!fabDragging.value) {
+    return
+  }
+  // 小于阈值视为点击，避免手指轻微抖动导致按钮乱跑
+  if (!fabMoved && Math.hypot(event.clientX - fabStart.x, event.clientY - fabStart.y) > 4) {
+    fabMoved = true
+  }
+  if (!fabMoved) {
+    return
+  }
+  fabPos.value = clampFab(event.clientX - fabOffset.x, event.clientY - fabOffset.y)
+}
+
+function onFabPointerUp(event: PointerEvent) {
+  if (!fabDragging.value) {
+    return
+  }
+  fabDragging.value = false
+  const el = fabEl.value
+  if (el?.hasPointerCapture(event.pointerId)) {
+    el.releasePointerCapture(event.pointerId)
+  }
+  if (!fabMoved || !el) {
+    return
+  }
+  // 拖动结束的 pointerup 通常还会补一个 click，别让它顺手触发「新建」
+  fabSuppressClick = true
+  const rect = el.getBoundingClientRect()
+  fabPos.value = snapFabToEdge(rect.left, rect.top, rect.width)
+}
+
+function onFabClick() {
+  if (fabSuppressClick) {
+    fabSuppressClick = false
+    return
+  }
+  startNewClipboard()
+}
+
+/** 窗口尺寸变化后重新吸附，避免按钮跑到视口外 */
+function onFabResize() {
+  if (!fabPos.value || !fabEl.value) {
+    return
+  }
+  const rect = fabEl.value.getBoundingClientRect()
+  fabPos.value = snapFabToEdge(rect.left, rect.top, rect.width)
 }
 
 const store = useClipboardStore()
@@ -338,7 +449,7 @@ async function handleClearAll() {
       <!-- 桌面：左历史 右输入；移动：由顶部页签一次显示一栏 -->
       <div class="layout">
         <div
-          class="layout__pane"
+          class="layout__pane layout__pane--history"
           :class="{ 'layout__pane--active': activePane === 'history' }"
         >
           <ClipboardHistory
@@ -351,9 +462,33 @@ async function handleClearAll() {
           class="layout__pane"
           :class="{ 'layout__pane--active': activePane === 'input' }"
         >
-          <InputPanel @notice="handleNotice" />
+          <InputPanel ref="inputPanelRef" @notice="handleNotice" />
         </div>
       </div>
+
+      <!--
+        移动端首页的新建入口：独立悬浮按钮，不与顶部页签同级。
+        可拖动，松手后自动吸附到更近的左右边框；桌面由 CSS 隐藏。
+      -->
+      <button
+        v-if="activePane === 'history'"
+        ref="fabEl"
+        type="button"
+        class="new-fab"
+        :class="{
+          'new-fab--positioned': fabPos !== null,
+          'new-fab--dragging': fabDragging,
+        }"
+        :style="fabPos ? { left: `${fabPos.left}px`, top: `${fabPos.top}px` } : undefined"
+        aria-label="新建剪贴板（可拖动）"
+        @pointerdown="onFabPointerDown"
+        @pointermove="onFabPointerMove"
+        @pointerup="onFabPointerUp"
+        @pointercancel="onFabPointerUp"
+        @click="onFabClick"
+      >
+        ＋
+      </button>
 
       <footer class="footer">
         <template v-if="search">筛选：{{ search }} · </template>

@@ -214,6 +214,11 @@ h3 {
   display: none;
 }
 
+/* 移动端首页的「＋ 新建」悬浮按钮：桌面隐藏，见文件末尾的移动端规则 */
+.new-fab {
+  display: none;
+}
+
 /* ---------- 卡片与面板 ---------- */
 
 .card {
@@ -950,6 +955,69 @@ textarea {
   .pane-tabs__tab--active .pane-tabs__badge {
     background: rgba(255, 255, 255, 0.18);
     color: #fff;
+  }
+
+  /* 首页「＋ 新建」：右下角悬浮，和顶部页签分层 */
+  .new-fab {
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    z-index: 30;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 1px solid var(--accent-deep);
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--ink);
+    font: inherit;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1;
+    box-shadow:
+      0 8px 22px rgba(0, 212, 164, 0.45),
+      0 4px 10px rgba(0, 0, 0, 0.18);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    transition:
+      left 0.18s ease,
+      top 0.18s ease,
+      background 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  /* 拖动过的按钮改用 left/top 定位，交给 JS 吸附 */
+  .new-fab--positioned {
+    right: auto;
+    bottom: auto;
+  }
+
+  /* 拖动过程中取消吸附动画，保证跟手 */
+  .new-fab--dragging {
+    cursor: grabbing;
+    transition:
+      background 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .new-fab:active {
+    background: var(--accent-deep);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  }
+
+  .new-fab:focus-visible {
+    outline: 2px solid var(--accent-deep);
+    outline-offset: 2px;
+  }
+
+  /* 给悬浮按钮留出空间，避免遮住列表底部的分页与页脚 */
+  .layout__pane--history.layout__pane--active {
+    padding-bottom: 68px;
   }
 
   /* 单栏：只显示当前页签对应的面板 */
