@@ -4,7 +4,7 @@
 > 进度与验证记录写 [`roadmap.md`](roadmap.md)；接口摘要同步 [`api.md`](api.md)；
 > 数据契约以 `server/app/schemas/` 为准。
 
-**最后更新**：2026-11-28
+**最后更新**：2026-12-06
 **状态**：已实现并部署生产（镜像 `1.0.4`，迁移 `0001`–`0008` 已应用）；
 待配置管理端网络边界，P1 安全项未纳入本轮；
 「分享限额设置」「分享管理」「分享访问记录」已随分享功能实现（迁移 `0005`–`0008`）
@@ -283,9 +283,11 @@ sudo docker compose -f deploy/docker-compose.prod.yml run --rm -it api \
 - 对 `/admin` 页面与 `/api/v1/admin/` 接口**同时**限制；只限制页面没有意义。
 - **推荐方案**：在云安全组 / 防火墙限制来源 IP，或只开放 VPN 网段；
   仓库中的 `deploy/nginx/locations.conf` 不写真实 IP。
-- 如需在 Nginx 层做白名单，使用服务器本地 `include`（例如
-  `/etc/nginx/admin-allow.d/*.conf`）并在其后加 `deny all;` 兜底，
-  真实 IP 只存在服务器上，不提交仓库。
+- 如需在 Nginx 层做白名单，复制
+  [`deploy/nginx/admin-allow.conf.example`](../deploy/nginx/admin-allow.conf.example)
+  为 `admin-allow.conf`，填入真实网段后在 `nginx.conf` 的 server 块内
+  `include locations.conf` 之前 `include` 它；模板已对 `/admin` 与
+  `/api/v1/admin/` 同时加 `deny all;` 兜底。真实 IP 只存在服务器上，不提交仓库。
 - 启用前确认自己的出口 IP 已加入白名单，并保留 SSH 通道，避免把自己锁在门外。
 - 上线验收必须从非白名单网络访问一次，确认返回 403/404。
 

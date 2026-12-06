@@ -1,0 +1,48 @@
+# ============================================================
+# 管理端访问白名单 · 示例配置（部署者按实际环境改写后启用）
+#
+# 背景：后台管理端（/admin 页面 + /api/v1/admin/ 接口）只允许内网 / VPN 访问，
+#       不对公网直接开放。项目只交付本模板，真实网段由部署者填写，不进仓库。
+#       详见 AGENTS.md §0「项目性质与职责边界」。
+#
+# 启用步骤：
+#   1. 复制本文件去掉 .example 后缀，保存为 admin-allow.conf；
+#   2. 把下面的 allow 网段改成你的真实内网 / VPN 网段（删除不需要的行）；
+#   3. 在 nginx.conf 的 server 块内、include locations.conf 的**前面**加一行：
+#         include /etc/nginx/admin-allow.conf;
+#   4. nginx -t 检查后 reload；从非白名单网络访问 /admin 应返回 403。
+#
+# ⚠️ /admin 页面 与 /api/v1/admin/ 接口必须同时限制，只限制页面没有意义。
+# ⚠️ 优先在云安全组 / 防火墙 / VPN 层限制来源 IP；本文件是 Nginx 层的补充或兜底。
+# ⚠️ 若 Nginx 前面还有 CDN / 负载均衡，$remote_addr 可能是其地址，
+#    需先正确设置 real_ip（set_real_ip_from + real_ip_header）后 allow/deny 才生效。
+# ============================================================
+
+# --- 管理端页面（SPA 静态路由）---
+location ^~ /admin {
+    # ↓↓↓ 替换为真实网段，删除占位符行 ↓↓↓
+    allow 10.0.0.0/8;          # 示例：内网 A 段
+    allow 172.16.0.0/12;       # 示例：内网 B 段
+    allow 192.168.0.0/16;      # 示例：内网 C 段
+    allow <VPN客户端网段>/24;   # 占位符：替换为真实 VPN 网段后删除本行注释
+    # ↑↑↑ 替换为真实网段，删除占位符行 ↑↑↑
+    deny all;
+
+    try_files $uri /index.html;
+}
+
+# --- 管理端 API ---
+location ^~ /api/v1/admin/ {
+    allow 10.0.0.0/8;
+    allow 172.16.0.0/12;
+    allow 192.168.0.0/16;
+    allow <VPN客户端网段>/24;
+    deny all;
+
+    proxy_pass http://api_backend;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
