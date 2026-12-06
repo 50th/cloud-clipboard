@@ -263,10 +263,10 @@ sudo docker compose -f deploy/docker-compose.prod.yml run --rm -it api \
   python -m scripts.set_admin --username admin --email admin@example.com --create
 ```
 
-- 交互式输入密码；非交互场景用 `printf '密码' | ... --create --password-stdin`
-- 密码策略：至少 8 个字符、同时包含字母和数字、不能包含用户名（不区分大小写）
-- 账号已存在时退化为「只授权」，可省略 `--create`
-- 密码不接受命令行参数，避免进入 shell 历史
+  - 交互式输入密码；非交互场景用 `printf '密码' | ... --create --password-stdin`
+  - 密码策略：至少 8 个字符、同时包含字母和数字、不能包含用户名（不区分大小写）
+  - 账号已存在时退化为「只授权」，可省略 `--create`
+  - 密码不接受命令行参数，避免进入 shell 历史
 
 4. 访问 `https://<host>:8443/admin`，用管理员账号完成一次查看/禁用/删除验证。
 
