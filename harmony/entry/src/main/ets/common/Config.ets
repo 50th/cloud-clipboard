@@ -19,7 +19,7 @@ import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
 
 /** 后端基址。**真机调试时改成电脑的局域网 IP。** */
-export const DEFAULT_API_BASE_URL: string = 'http://192.168.3.54:8000';
+export const DEFAULT_API_BASE_URL: string = 'http://<电脑局域网IP>:8000';
 
 /** API 前缀，与后端 `API_V1_PREFIX` 一致。 */
 export const API_PREFIX: string = '/api/v1';

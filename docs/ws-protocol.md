@@ -12,7 +12,7 @@ ws://localhost:8000/api/v1/clipboard/ws?token=<JWT>
 - `token`：**必需**。校验失败、账号被禁用、用户被删除或令牌被撤销（`token_version` 不匹配）时，
   服务端**先 accept 再以关闭码 `4401` 关闭**——这样浏览器能拿到明确的关闭码，
   而不是笼统的 1006 握手失败
-- 生产环境必须用 `wss://`（见 AGENTS.md 的「关键约束」）；`127.0.0.1` 与 `localhost` 等价
+- 生产环境必须用 `wss://`（见 AGENTS.md §4 不可违反的约束）；`127.0.0.1` 与 `localhost` 等价
 - ⚠️ 令牌走 query string 是**浏览器的硬限制**（WebSocket API 不允许自定义请求头），
   因此服务端必须对访问日志脱敏，不得记录 token 值
 
@@ -50,7 +50,7 @@ ws://localhost:8000/api/v1/clipboard/ws?token=<JWT>
 - **重连成功后必须重新拉取列表**（`GET /api/v1/clipboard/items`），断线期间可能漏事件
 - 管理员禁用/删除用户或重置密码后，服务端会主动关闭该用户全部连接（`4401`）；
   客户端收到后停止重连，下一次 HTTP 请求的 `401` 会清理本地登录态
-- **广播按用户隔离，不群发**（见 AGENTS.md 的「关键约束」）；同一用户的多条连接（多标签/多设备）都会收到
+- **广播按用户隔离，不群发**（见 AGENTS.md §4 不可违反的约束）；同一用户的多条连接（多标签/多设备）都会收到
 - Web 端收到事件后**静默重新拉取当前页**，而不是把载荷合并进本地列表：
   排序、分页、搜索都会影响"该出现哪些记录"，本地合并容易与后端规则不一致
 
@@ -67,7 +67,7 @@ ws://localhost:8000/api/v1/clipboard/ws?token=<JWT>
 写回本地剪贴板会触发剪贴板变化监听，可能造成死循环：
 
 - Web 端：`web/src/utils/clipboard.ts` 的 `isSelfWrite()` 标志位（写入后 800ms 窗口内忽略）
-- 鸿蒙端：需实现同样的标志位（见 `harmony/.../services/clipboardMonitor.ets`）
+- 鸿蒙端：已在 `harmony/entry/src/main/ets/services/ClipboardService.ets` 的 `isSelfWrite()` 实现同样的标志位（800ms 窗口）
 
 ## 调试
 

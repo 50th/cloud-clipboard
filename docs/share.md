@@ -4,8 +4,8 @@
 > 数据契约以 `server/app/schemas/` 为准；实现完成后同步 [`api.md`](api.md)；
 > 进度与验证记录写 [`roadmap.md`](roadmap.md)。
 >
-> **新会话怎么用**：先读第 3、4、6 节确认契约，再按第 11 节顺序实现，最后用第 10、12 节验收。
-> 管理端限额 / 访问记录见 6.6、6.7、8.7、8.8 与 [`admin.md`](admin.md)。
+> 第 3、4、6 节为契约；第 8 节为实现文件清单；第 10 节为测试清单，第 12 节为完成标准。
+> 第 11 节为已完成的实现记录（历史）；管理端限额 / 访问记录见 6.6、6.7、8.7、8.8 与 [`admin.md`](admin.md)。
 
 **最后更新**：2026-12-02
 **状态**：已实现、人工验收通过，已随 v1.0.4 部署生产（迁移 `0005`–`0008`）
@@ -87,7 +87,7 @@
 | 公开页 noindex | 建议用 server 级 `map $request_uri` 提供 `X-Robots-Tag`，避免搜索引擎收录；不作为内容保密边界。 |
 | 历史标题 | 默认标题已改为 `剪贴板 · <月-日 时:分>`；历史记录仍可能是旧格式 `<用户名> · <月-日 时:分>`，分享时可能泄露用户名（已知限制） |
 
-**为什么 token 明文存储（方案 A）**：我的分享页需要再次复制链接，哈希无法还原；数据库中剪贴板正文本身就是明文，哈希只防「只读库泄露后直接拿链接」，收益有限。token 仍然只在本人接口返回，公开接口不返回；应用日志脱敏。Nginx access log 可能包含 token，按敏感日志管理（限制访问与保留周期），不作为内容保密边界；公开页仍建议 `no-referrer` / `noindex` 降低扩散面。若后续安全要求改为「链接只展示一次」，再切换为哈希存储。
+**为什么 token 明文存储（方案 A）**：我的分享页需要再次复制链接，哈希无法还原；数据库中剪贴板正文本身就是明文，哈希只防「只读库泄露后直接拿链接」，收益有限。token 仍然只在本人接口返回，公开接口不返回；应用日志脱敏（Nginx access log 与公开页隐私口径见 §9.2 / §9.3）。若后续安全要求改为「链接只展示一次」，再切换为哈希存储。
 
 ---
 
@@ -361,7 +361,7 @@ return row.view_count, row.max_views
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| POST | `/api/v1/clipboard/items/{id}/shares` | 创建分享；返回 token 与完整 URL |
+| POST | `/api/v1/clipboard/items/{id}/shares` | 创建分享；返回 token（不含 url，完整链接由前端按 `window.location.origin` 拼接，见 §6.5） |
 | GET | `/api/v1/clipboard/shares` | 我的分享分页；`page` 从 1 开始，`size` 默认 10、最大 100 |
 | DELETE | `/api/v1/clipboard/shares/{id}` | 撤销分享 |
 | GET | `/api/v1/clipboard/shares/{id}/access-logs` | 我的成功访问记录分页；仅所有者可查，不含失败记录 |
@@ -816,6 +816,7 @@ _SHARE_PAGE_PATH = re.compile(r"(/s/)[A-Za-z0-9_-]+")
 | `web/src/admin/AdminApp.vue` | 增加「分享管理」「网站设置」「分享访问记录」导航与视图 |
 | `web/src/admin/stores/adminStore.ts` | `AdminView` 增加 `shares` / `settings` / `shareAccessLogs` |
 | `web/tests/sharePath.test.ts` | 路径判断单测 |
+| `web/tests/shareUrl.test.ts` | 分享 URL 拼接单测 |
 | `web/tests/shares.test.ts` | 分享 API 端到端测试 |
 
 - 弹窗复用 `ChangePasswordDialog.vue` 的 modal 结构与样式；复制链路复用 `useCopy`。
@@ -1073,6 +1074,7 @@ location ^~ /api/v1/public/shares/ {
 ### 10.2 Web
 
 - `sharePath.test.ts`：`/s`、`/s/abc` 为 true；`/`、`/admin`、`/sfoo` 为 false
+- `shareUrl.test.ts`：分享 URL 按 `window.location.origin` 拼接，无后端基址依赖
 - `shares.test.ts`（需要真实后端；使用独立测试账号，避免与其它并行套件互相干扰）：
   - 创建快照分享 → 公开读取 → 编辑原记录 → 仍读旧内容
   - 创建跟随分享 → 编辑原记录 → 读到新内容
@@ -1122,6 +1124,9 @@ location ^~ /api/v1/public/shares/ {
 ---
 
 ## 11. 执行顺序
+
+> 本节为**已完成的实现记录（历史）**，保留以供回溯；当前功能已随 v1.0.4 部署，
+> 进度记录见 [`roadmap.md`](roadmap.md)。
 
 1. **契约**：新增 `server/app/schemas/share.py`，并在 `schemas/admin.py` 增加
    分享限额 / 管理端访问记录模型。

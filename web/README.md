@@ -164,7 +164,11 @@ pnpm run gen:api   # 契约变更后重新生成 src/types/api.d.ts
   继续输入会重置、`markSaved`/关闭开关会取消，以及「保存过之后再编辑仍应显示待保存」
 - `notice.test.ts`：纯前端，覆盖顶部提示必须**自动消失**
 - `admin.test.ts`：管理端纯逻辑，`/admin` 路径判定与 `sessionStorage` 不可用时的内存兜底
+- `logger.test.ts`：`utils/logger.ts` 在开发/生产级别下的输出行为
+- `passwordPolicy.test.ts`：密码复杂度与「不能包含用户名」策略的前端校验
+- `changePassword.test.ts`：修改密码端到端（成功后旧令牌 / WS 立即失效）
 - `sharePath.test.ts`：`/s` 路径判断
+- `shareUrl.test.ts`：分享 URL 按 `window.location.origin` 拼接，无后端基址依赖
 - `shares.test.ts`：分享端到端（独立账号）：快照/跟随、密码、撤销、次数用尽、
   删除级联、跨账号、计数规则与访问记录
 
@@ -201,7 +205,7 @@ web/
 ├── package.json                 # imports: #src/* → ./src/*
 ├── pnpm-workspace.yaml          # allowBuilds 放行 esbuild / vue-demi
 ├── scripts/generate-api-types.mjs
-├── tests/                       # e2e / websocket / autosave / notice / logger / admin / share
+├── tests/                       # 端到端 / 单元测试，清单见上「测试」节
 └── src/
     ├── main.ts                  # 按路径分发：/admin → admin/main，/s → share/main，其余 → bootstrap
     ├── bootstrap.ts             # 用户端启动：Pinia + 401 登出回调 + 挂载 App.vue

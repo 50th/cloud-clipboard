@@ -191,7 +191,7 @@ struct LoginPage {
         .width('100%')
 
       Row({ space: 8 }) {
-        TextInput({ placeholder: 'http://192.168.1.10:8000', text: this.baseUrl })
+        TextInput({ placeholder: 'http://<电脑局域网IP>:8000', text: this.baseUrl })
           .fontSize(12)
           .layoutWeight(1)
           .enabled(!this.submitting)

@@ -96,8 +96,8 @@ pnpm install
 pnpm dev                              # http://127.0.0.1:5273
 ```
 
-> ⚠️ 用 `127.0.0.1` 而不是 `localhost` 访问——历史记录的「复制」使用浏览器剪贴板 API，
-> 它只在 HTTPS 或 localhost 下可用。端口不能改回 5173（Windows 保留段）。
+> ⚠️ 端口固定 5273（不能改回 5173：Windows 保留段 5141–5240，详见 `vite.config.ts`）；
+> `localhost` 与 `127.0.0.1` 均为安全上下文，剪贴板「复制写回」在两者下均可。
 > 详见 [`web/README.md`](web/README.md)。
 
 ### 4. 登录
